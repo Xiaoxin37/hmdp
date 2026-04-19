@@ -4,14 +4,14 @@ milestone: v1.0
 milestone_name: milestone
 status: executing
 stopped_at: context exhaustion at 90% (2026-04-19)
-last_updated: "2026-04-19T12:58:45Z"
-last_activity: 2026-04-19 — Completed 02-01 plan (Cache Policy and MQ Infrastructure)
+last_updated: "2026-04-19T21:20:00Z"
+last_activity: 2026-04-19 — Completed 02-02 plan (CacheFacade and MQ Consumers)
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 6
-  completed_plans: 4
-  percent: 57
+  completed_plans: 5
+  percent: 71
 ---
 
 # Project State
@@ -26,17 +26,17 @@ See: .planning/PROJECT.md (updated 2026-04-19)
 ## Current Position
 
 Phase: 2 of 5 (Cache Resilience Hardening)
-Plan: 1 of 3 in current phase
+Plan: 2 of 3 in current phase
 Status: Executing
-Last activity: 2026-04-19 — Completed 02-01 plan (Cache Policy and MQ Infrastructure)
+Last activity: 2026-04-19 — Completed 02-02 plan (CacheFacade and MQ Consumers)
 
-Progress: [███░░░░░░░] 30%
+Progress: [██████░░░░] 60%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 4
+- Total plans completed: 5
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -45,7 +45,7 @@ Progress: [███░░░░░░░] 30%
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 1 | 3 | - | - |
-| 2 | 1 (3 planned) | - | - |
+| 2 | 2 (3 planned) | - | - |
 
 **Recent Trend:**
 
@@ -66,6 +66,7 @@ Recent decisions affecting current work:
 - Phase 1 implementation is on disk and verified with `mvn -q test`
 - Phase 2 锁定决策：逻辑过期返回旧值 (D-01)、MQ 化重建 (D-02)、Redisson + Watchdog (D-03)、延迟双删 500ms (D-05)、MQ 广播失效 (D-08)、CachePolicy 抽象 (D-10)
 - Phase 2 验证策略：Testcontainers 嵌入式 Redis 真实读写验证 (D-14)
+- Phase 2 Plan 02: CacheFacade 作为统一缓存执行器，使用 RocketMQ 异步重建 + Redisson 分布式锁 + TransactionSynchronization 事务后失效
 
 ### Pending Todos
 
@@ -85,6 +86,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-19T12:58:45Z
-Stopped at: Completed 02-01 plan
+Last session: 2026-04-19T21:20:00Z
+Stopped at: Completed 02-02 plan
 Resume file: None
