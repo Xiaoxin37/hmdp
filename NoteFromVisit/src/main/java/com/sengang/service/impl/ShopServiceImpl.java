@@ -1,36 +1,35 @@
 package com.sengang.service.impl;
 
-import cn.hutool.cache.Cache;
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.BooleanUtil;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.sengang.cache.ShopLocalCache;
 import com.sengang.dto.Result;
 import com.sengang.entity.Shop;
-import com.sengang.service.ShopService;
 import com.sengang.mapper.ShopMapper;
+import com.sengang.service.ShopService;
+import com.sengang.utils.CacheFacade;
+import com.sengang.utils.CachePolicy;
 import com.sengang.utils.CacheUtils;
 import com.sengang.utils.RedisData;
 import com.sengang.utils.SystemConstants;
 import org.springframework.data.geo.Distance;
 import org.springframework.data.geo.GeoResult;
 import org.springframework.data.geo.GeoResults;
-import org.springframework.data.geo.Point;
 import org.springframework.data.redis.connection.RedisGeoCommands;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.domain.geo.GeoReference;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import javax.annotation.Resource;
 
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static com.sengang.utils.RedisConstants.*;
@@ -47,26 +46,27 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop>
     private StringRedisTemplate stringRedisTemplate;
     @Resource
     private CacheUtils cacheUtils;
+    @Resource
+    private ShopLocalCache shopLocalCache;
+    @Resource
+    private CacheFacade cacheFacade;
 
     @Override
     public Result queryById(Long id) {
-        //用自己写的工具类解决缓存穿透
-//        Shop shop = cacheUtils.queryWithPassThrough(CACHE_SHOP_KEY, id, Shop.class, this::getById, CACHE_SHOP_TTL, TimeUnit.MINUTES);
-        //用自己写的工具类解决缓存击穿
-        Shop shop = cacheUtils.queryWithLogicalExpire(CACHE_SHOP_KEY, id, Shop.class, this::getById, CACHE_SHOP_TTL, TimeUnit.MINUTES);
+        CachePolicy<Shop, Long> policy = CachePolicy.<Shop, Long>builder()
+            .keyPrefix(CACHE_SHOP_KEY)
+            .type(Shop.class)
+            .logicalExpireSeconds(CACHE_SHOP_TTL * 60L)
+            .dbFallback(this::getById)
+            .idExtractor(Shop::getId)
+            .localCacheName("shopLocalCache")
+            .lockKeyPrefix(LOCK_SHOP_KEY)
+            .build();
 
-        //缓存穿透
-//        Shop shop = queryWithPassThrough(id);
-
-        //互斥锁解决缓存击穿
-//        Shop shop = queryWithMutex(id);
-
-        //用逻辑过期解决缓存击穿
-//        Shop shop = queryWithLogicalExpire(id);
-
-        if(shop==null)
+        Shop shop = cacheFacade.getWithLogicalExpire(shopLocalCache, policy, id);
+        if (shop == null) {
             return Result.fail("商铺不存在");
-
+        }
         return Result.ok(shop);
     }
 
@@ -130,6 +130,7 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop>
      * @author: SenGang
      */
     @Override
+    @org.springframework.transaction.annotation.Transactional
     public Result updateShop(Shop shop) {
         //判断id是否为空
         Long id = shop.getId();
@@ -138,9 +139,17 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop>
         shop.setUpdateTime(new Date());
         //修改数据库
         updateById(shop);
-        
-        //删除缓存
-        stringRedisTemplate.delete(CACHE_SHOP_KEY+id);
+
+        // 事务提交后执行缓存失效 (D-07)
+        TransactionSynchronizationManager.registerSynchronization(
+            new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    cacheFacade.invalidateAfterCommit(CACHE_SHOP_KEY, id, "shopLocalCache");
+                }
+            }
+        );
+
         return Result.ok();
     }
 
@@ -268,7 +277,4 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop>
     }
 
 }
-
-
-
 
