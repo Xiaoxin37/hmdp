@@ -55,10 +55,10 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 03-01: 清点当前秒杀消息链路并设计 RocketMQ 替换方案
-- [ ] 03-02: 补全 Lua 脚本中的库存与一人一单原子处理
-- [ ] 03-03: 接入 RocketMQ 生产者并重写秒杀投递流程
-- [ ] 03-04: 实现 RocketMQ 消费者并打通订单消息消费入口
+- [ ] 03-01-PLAN.md — 清点当前秒杀消息链路并定义 RocketMQ 常量与消息体 (Wave 1)
+- [ ] 03-02-PLAN.md — 补全 Lua 脚本中的库存与一人一单原子处理 (Wave 2)
+- [ ] 03-03-PLAN.md — 接入 RocketMQ 生产者并重写秒杀投递流程 (Wave 3)
+- [ ] 03-04-PLAN.md — 实现 RocketMQ 消费者并清理 RabbitMQ 混合链路 (Wave 4)
 
 ### Phase 4: Reentrant Locking and Idempotency
 **Goal**: 让 Redisson 在秒杀核心写路径中真实承担可重入锁、Watchdog 续期和幂等保护职责。
