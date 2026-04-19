@@ -40,7 +40,7 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 02-01-PLAN.md — 建立通用缓存策略抽象层和 MQ 消息基础设施 (Wave 1)
+- [x] 02-01-PLAN.md — 建立通用缓存策略抽象层和 MQ 消息基础设施 (Wave 1)
 - [ ] 02-02-PLAN.md — 实现逻辑过期读取链路与延迟双删更新链路 (Wave 2)
 - [ ] 02-03-PLAN.md — 为缓存治理补充验证用例和回归检查 (Wave 3)
 
@@ -100,7 +100,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Cache Architecture Baseline | 3/3 | Complete | 2026-04-19 |
-| 2. Cache Resilience Hardening | 0/3 | Not started | - |
+| 2. Cache Resilience Hardening | 1/3 | In progress | 2026-04-19 |
 | 3. RocketMQ Seckill Pipeline | 0/4 | Not started | - |
 | 4. Reentrant Locking and Idempotency | 0/4 | Not started | - |
 | 5. Verification and Throughput Proof | 0/3 | Not started | - |
