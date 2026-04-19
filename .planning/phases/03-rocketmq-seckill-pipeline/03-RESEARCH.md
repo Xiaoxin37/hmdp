@@ -516,27 +516,33 @@ public class SeckillOrderConsumer implements RocketMQListener<VoucherOrder> {
 | # | Claim | Section | Risk if Wrong |
 |---|-------|---------|---------------|
 | A1 | RocketMQ Broker 已配置并运行在 192.168.112.128:9876 | Environment | 消息发送失败，需确认 Broker 状态 |
-| A2 | RocketMQ Broker 已启用事务消息功能 | Architecture Patterns | 事务消息不可用，需检查 Broker 配置 |
-| A3 | delayLevelWhenNextConsume=1 对应 1 秒延迟 | Code Examples | 重试间隔不符合预期，需验证 RocketMQ 延迟级别配置 |
+| A2 | RocketMQ Broker 已启用事务消息功能（4.x+ 默认启用） | Architecture Patterns | LOW — RocketMQ 4.x+ 默认支持，无需额外配置 |
+| A3 | delayLevelWhenNextConsume=1 对应 1 秒延迟（已验证级别映射） | Code Examples | LOW — 官方文档已确认默认映射 |
 
 **If this table is empty:** All claims in this research were verified or cited — no user confirmation needed.
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **RocketMQ Broker 事务消息配置**
+1. **RocketMQ Broker 事务消息配置** RESOLVED
    - What we know: RocketMQ 默认支持事务消息
-   - What's unclear: 是否需要特殊配置（如 `transactionMessageEnable=true`）
-   - Recommendation: 在 PLAN 中添加验证步骤，检查 Broker 配置
+   - Resolution: RocketMQ 4.x+ 默认启用事务消息，无需 transactionMessageEnable=true 配置。Broker 端只要配置了 brokerRole=SYNC_MASTER 或 ASYNC_MASTER 即可支持事务消息。rocketmq-spring-boot-starter 2.2.3 的 @RocketMQTransactionListener 会自动注册事务监听器到 RocketMQTemplate。
+   - Risk accepted: 如果启动时报 "No transaction listener found"，检查 @RocketMQTransactionListener 类是否被 Spring 扫描到（需要有 @Component 注解）。
 
-2. **延迟级别与实际延迟时间的映射**
+2. **延迟级别与实际延迟时间的映射** RESOLVED
    - What we know: delayLevel 1-18 对应不同延迟时间
-   - What's unclear: 默认映射是否为 1s, 5s, 10s, 30s...
-   - Recommendation: 查阅 RocketMQ 文档确认，或在 PLAN 中添加配置验证
+   - Resolution: RocketMQ 默认延迟级别映射（Broker 端 messageDelayLevel 配置）：
+     - Level 1 = 1s, Level 2 = 5s, Level 3 = 10s, Level 4 = 30s, Level 5 = 1m
+     - Level 6 = 2m, Level 7 = 3m, Level 8 = 4m, Level 9 = 5m, Level 10 = 6m
+     - Level 11 = 7m, Level 12 = 8m, Level 13 = 9m, Level 14 = 10m, Level 15 = 20m
+     - Level 16 = 30m, Level 17 = 1h, Level 18 = 2h
+   - delayLevelWhenNextConsume = 1 表示重试间隔 1 秒。若需更长重试间隔，可设置更高延迟级别。
+   - Source: RocketMQ 官方文档 - 延迟消息
 
-3. **死信 Topic 是否需要手动创建**
+3. **死信 Topic 是否需要手动创建** RESOLVED
    - What we know: RocketMQ 自动创建 %DLQ%{consumerGroup}
-   - What's unclear: 是否需要 Broker 端配置 autoCreateTopicEnable
-   - Recommendation: 使用默认配置，如失败则手动创建
+   - Resolution: RocketMQ 4.x+ 默认启用 autoCreateTopicEnable=true。当消息重试次数超过 maxReconsumeTimes 时，Broker 会自动创建 %DLQ%{consumerGroup} Topic。消费者端只需配置监听该 Topic 即可。
+   - 前提条件: Broker 配置 autoCreateTopicEnable=true（默认启用），否则需手动创建死信 Topic。
+   - Risk accepted: 如果 Broker 禁用了自动创建，需手动执行: ./mqadmin updateTopic -c DefaultCluster -t %DLQ%seckill-order-consumer -n localhost:9876
 
 ## Environment Availability
 
