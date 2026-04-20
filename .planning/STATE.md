@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 4 Context Gathered (2026-04-20)
-last_updated: "2026-04-20T08:30:00Z"
-last_activity: 2026-04-20 — Captured Phase 4 context (Reentrant Locking and Idempotency)
+stopped_at: Phase 4 Planned (2026-04-20)
+last_updated: "2026-04-20T13:35:00Z"
+last_activity: 2026-04-20 — Phase 4 planning complete (4 plans, all verified)
 progress:
   total_phases: 5
   completed_phases: 3
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-19)
 
 **Core value:** 在高并发场景下，店铺查询和秒杀下单必须稳定、可兜底、可验证，且不能因为集群部署引入超卖、重复下单或缓存失效风暴。
-**Current focus:** Phase 4 - Reentrant Locking and Idempotency (next)
+**Current focus:** Phase 4 - Reentrant Locking and Idempotency (planned, ready for execution)
 
 ## Current Position
 
-Phase: 4 of 5 (Reentrant Locking and Idempotency) — Not started
+Phase: 4 of 5 (Reentrant Locking and Idempotency) — Planned
 Plan: 0 of 4 in current phase
-Status: Phase 4 Context Gathered
-Last activity: 2026-04-20 — Captured Phase 4 context (Reentrant Locking and Idempotency)
+Status: Phase 4 Planned
+Last activity: 2026-04-20 — Phase 4 planning complete (4 plans, all verified)
 
 Progress: [==========       ] 80%
 
@@ -70,10 +70,11 @@ Recent decisions affecting current work:
 - Phase 2 Plan 02: CacheFacade 作为统一缓存执行器，使用 RocketMQ 异步重建 + Redisson 分布式锁 + TransactionSynchronization 事务后失效
 - Phase 2 Plan 03: 25 个单元测试和集成测试覆盖核心缓存路径，Testcontainers 条件跳过 Docker 不可用场景
 - Phase 3 完成：Lua 一人一单 sadd (D-01)、删除 RabbitMQ/Redis Stream 混合链路 (D-02)、RocketMQ 半消息机制 (D-04)、消费重试 3 次 + DLQ (D-03)、srem 补偿链路 (D-09)
+- Phase 4 规划完成：LockTemplate 统一入口 (D-10/D-11)、方法拆分可重入 (D-01/D-02/D-03)、Watchdog 续期 (D-04/D-06)、双层幂等 (D-07/D-08/D-09)
 
 ### Pending Todos
 
-None. Phase 3 complete.
+None. Phase 4 planned, ready for execution.
 
 ### Blockers/Concerns
 
@@ -88,6 +89,6 @@ None. Phase 3 complete.
 
 ## Session Continuity
 
-Last session: 2026-04-20T08:30:00Z
-Stopped at: Phase 4 Context Gathered
-Resume file: .planning/phases/04-reentrant-locking-and-idempotency/04-CONTEXT.md
+Last session: 2026-04-20T13:35:00Z
+Stopped at: Phase 4 Planned
+Resume file: .planning/phases/04-reentrant-locking-and-idempotency/04-01-PLAN.md
