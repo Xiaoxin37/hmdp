@@ -72,10 +72,10 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 04-01: 设计统一的 `userId` 维度锁模板和核心写路径边界
-- [ ] 04-02: 重构订单处理入口与事务方法，真实使用可重入语义
-- [ ] 04-03: 使用 Watchdog 替代固定租期并补齐异常释放策略
-- [ ] 04-04: 建立 MQ 消费幂等、数据库兜底和补偿策略
+- [ ] 04-01-PLAN.md — 创建 LockTemplate 统一入口和 Watchdog 自动续期 (Wave 1)
+- [ ] 04-02-PLAN.md — 拆分订单方法验证可重入调用链 (Wave 2)
+- [ ] 04-03-PLAN.md — 验证 Watchdog 自动续期行为 (Wave 3)
+- [ ] 04-04-PLAN.md — 添加 DB 联合唯一索引和幂等保护层 (Wave 4)
 
 ### Phase 5: Verification and Throughput Proof
 **Goal**: 用测试、日志和基线验证说明缓存与秒杀改造确实达成预期目标。
@@ -102,5 +102,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 1. Cache Architecture Baseline | 3/3 | Complete | 2026-04-19 |
 | 2. Cache Resilience Hardening | 3/3 | Complete | 2026-04-19 |
 | 3. RocketMQ Seckill Pipeline | 4/4 | Complete | 2026-04-20 |
-| 4. Reentrant Locking and Idempotency | 0/4 | Not started | - |
+| 4. Reentrant Locking and Idempotency | 0/4 | Ready for execution | - |
 | 5. Verification and Throughput Proof | 0/3 | Not started | - |
