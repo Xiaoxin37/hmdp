@@ -7,8 +7,8 @@
 ## Phases
 
 - [x] **Phase 1: Cache Architecture Baseline** - 收敛商户查询缓存入口并引入分级缓存基础设施
-- [ ] **Phase 2: Cache Resilience Hardening** - 完善缓存穿透、击穿、雪崩治理与缓存一致性
-- [ ] **Phase 3: RocketMQ Seckill Pipeline** - 将秒杀链路重构为 Lua 预检 + RocketMQ 异步下单
+- [x] **Phase 2: Cache Resilience Hardening** - 完善缓存穿透、击穿、雪崩治理与缓存一致性
+- [x] **Phase 3: RocketMQ Seckill Pipeline** - 将秒杀链路重构为 Lua 预检 + RocketMQ 异步下单
 - [ ] **Phase 4: Reentrant Locking and Idempotency** - 让 Redisson 锁真正承担可重入、续期、幂等保护职责
 - [ ] **Phase 5: Verification and Throughput Proof** - 补齐验证、日志与吞吐收益证明
 
@@ -41,8 +41,8 @@ Plans:
 
 Plans:
 - [x] 02-01-PLAN.md — 建立通用缓存策略抽象层和 MQ 消息基础设施 (Wave 1)
-- [ ] 02-02-PLAN.md — 实现逻辑过期读取链路与延迟双删更新链路 (Wave 2)
-- [ ] 02-03-PLAN.md — 为缓存治理补充验证用例和回归检查 (Wave 3)
+- [x] 02-02-PLAN.md — 实现逻辑过期读取链路与延迟双删更新链路 (Wave 2)
+- [x] 02-03-PLAN.md — 为缓存治理补充验证用例和回归检查 (Wave 3)
 
 ### Phase 3: RocketMQ Seckill Pipeline
 **Goal**: 把秒杀主链路统一为 Lua 原子预检 + RocketMQ 异步下单 + 消费端落库。
@@ -55,10 +55,10 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 03-01-PLAN.md — 清点当前秒杀消息链路并定义 RocketMQ 常量与消息体 (Wave 1)
-- [ ] 03-02-PLAN.md — 补全 Lua 脚本中的库存与一人一单原子处理 (Wave 2)
-- [ ] 03-03-PLAN.md — 接入 RocketMQ 生产者并重写秒杀投递流程 (Wave 3)
-- [ ] 03-04-PLAN.md — 实现 RocketMQ 消费者并清理 RabbitMQ 混合链路 (Wave 4)
+- [x] 03-01-PLAN.md — 清点当前秒杀消息链路并定义 RocketMQ 常量与消息体 (Wave 1)
+- [x] 03-02-PLAN.md — 补全 Lua 脚本中的库存与一人一单原子处理 (Wave 2)
+- [x] 03-03-PLAN.md — 接入 RocketMQ 生产者并重写秒杀投递流程 (Wave 3)
+- [x] 03-04-PLAN.md — 实现 RocketMQ 消费者并清理 RabbitMQ 混合链路 (Wave 4)
 
 ### Phase 4: Reentrant Locking and Idempotency
 **Goal**: 让 Redisson 在秒杀核心写路径中真实承担可重入锁、Watchdog 续期和幂等保护职责。
@@ -100,7 +100,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Cache Architecture Baseline | 3/3 | Complete | 2026-04-19 |
-| 2. Cache Resilience Hardening | 1/3 | In progress | 2026-04-19 |
-| 3. RocketMQ Seckill Pipeline | 0/4 | Not started | - |
+| 2. Cache Resilience Hardening | 3/3 | Complete | 2026-04-19 |
+| 3. RocketMQ Seckill Pipeline | 4/4 | Complete | 2026-04-20 |
 | 4. Reentrant Locking and Idempotency | 0/4 | Not started | - |
 | 5. Verification and Throughput Proof | 0/3 | Not started | - |
