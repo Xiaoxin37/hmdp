@@ -20,12 +20,6 @@ spring:
         time-between-eviction-runs: 10s
   jackson:
     default-property-inclusion: non_null # JSON处理时忽略非空字段
-  rabbitmq:
-    host: ${hm.mq.host:192.168.112.128} # 主机名
-    port: ${hm.mq.port:5672} # 端口
-    virtual-host: ${hm.mq.vhost:/hmdp} # 虚拟主机
-    username: ${hm.mq.un:hmdp} # 用户名
-    password: ${hm.mq.pw:123} # 密码
   # RocketMQ 配置 (D-02: MQ 化重建)
   rocketmq:
     name-server: ${hm.rocketmq.host:192.168.112.128}:9876

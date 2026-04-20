@@ -1,10 +1,6 @@
 package com.sengang.utils;
 
 public interface MqConstants {
-    // === 现有秒杀 MQ（将在 Phase 3 迁移到 RocketMQ）===
-    String SECKILL_EXCHANGE_NAME = "seckill.direct";
-    String SECKILL_ORDER_QUEUE_NAME = "seckill.order.queue";
-    String SECKILL_ORDER_KEY = "seckill.order.save";
 
     // === 新增：缓存重建 RocketMQ Topic (D-02) ===
     /** 缓存重建 Topic */
