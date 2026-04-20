@@ -11,7 +11,7 @@ import javax.annotation.Resource;
 public class ShopLocalCache implements LocalCacheManager<Long, Shop> {
 
     @Resource
-    @Qualifier("shopLocalCache")
+    @Qualifier("shopCaffeineCache")
     private Cache<Long, Shop> localCache;
 
     @Override

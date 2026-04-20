@@ -12,7 +12,9 @@ import com.sengang.utils.MqConstants;
 import com.sengang.utils.RedisIdWorker;
 import com.sengang.utils.UserHolder;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.rocketmq.client.producer.LocalTransactionState;
 import org.apache.rocketmq.client.producer.SendResult;
+import org.apache.rocketmq.client.producer.TransactionSendResult;
 import org.apache.rocketmq.spring.core.RocketMQTemplate;
 import org.apache.rocketmq.spring.support.RocketMQHeaders;
 import org.redisson.api.RLock;
@@ -100,9 +102,19 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
             SendResult sendResult = rocketMQTemplate.sendMessageInTransaction(
                 MqConstants.SECKILL_ORDER_TOPIC + ":" + MqConstants.SECKILL_ORDER_TAG,
                 message,
-                null
+                orderMsg
             );
             log.info("秒杀半消息发送结果: orderId={}, sendStatus={}", orderId, sendResult.getSendStatus());
+
+            if (sendResult instanceof TransactionSendResult) {
+                LocalTransactionState txState = ((TransactionSendResult) sendResult).getLocalTransactionState();
+                if (txState == LocalTransactionState.ROLLBACK_MESSAGE) {
+                    return Result.fail("库存不足或不能重复下单");
+                }
+                if (txState == LocalTransactionState.UNKNOW) {
+                    return Result.fail("系统繁忙，请稍后重试");
+                }
+            }
         } catch (Exception e) {
             log.error("秒杀半消息发送失败: orderId={}, voucherId={}, userId={}",
                 orderId, voucherId, userId, e);
@@ -146,7 +158,6 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
         save(voucherOrder);
     }
 }
-
 
 
 

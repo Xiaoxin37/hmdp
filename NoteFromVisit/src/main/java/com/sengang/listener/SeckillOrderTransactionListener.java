@@ -1,5 +1,6 @@
 package com.sengang.listener;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sengang.seckill.message.SeckillOrderMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.spring.annotation.RocketMQTransactionListener;
@@ -30,6 +31,8 @@ public class SeckillOrderTransactionListener implements RocketMQLocalTransaction
 
     @Resource
     private StringRedisTemplate stringRedisTemplate;
+    @Resource
+    private ObjectMapper objectMapper;
 
     private static final DefaultRedisScript<Long> SECKILL_SCRIPT;
     static {
@@ -48,13 +51,8 @@ public class SeckillOrderTransactionListener implements RocketMQLocalTransaction
      */
     @Override
     public RocketMQLocalTransactionState executeLocalTransaction(Message msg, Object arg) {
-        // 从消息体提取参数
-        Object payload = msg.getPayload();
-        SeckillOrderMessage orderMsg;
-        if (payload instanceof SeckillOrderMessage) {
-            orderMsg = (SeckillOrderMessage) payload;
-        } else {
-            log.error("executeLocalTransaction: 消息体类型不匹配, payload={}", payload.getClass());
+        SeckillOrderMessage orderMsg = resolveOrderMessage(msg, arg);
+        if (orderMsg == null) {
             return RocketMQLocalTransactionState.ROLLBACK;
         }
 
@@ -99,12 +97,8 @@ public class SeckillOrderTransactionListener implements RocketMQLocalTransaction
      */
     @Override
     public RocketMQLocalTransactionState checkLocalTransaction(Message msg) {
-        Object payload = msg.getPayload();
-        SeckillOrderMessage orderMsg;
-        if (payload instanceof SeckillOrderMessage) {
-            orderMsg = (SeckillOrderMessage) payload;
-        } else {
-            log.error("checkLocalTransaction: 消息体类型不匹配");
+        SeckillOrderMessage orderMsg = resolveOrderMessage(msg, null);
+        if (orderMsg == null) {
             return RocketMQLocalTransactionState.ROLLBACK;
         }
 
@@ -126,5 +120,29 @@ public class SeckillOrderTransactionListener implements RocketMQLocalTransaction
             orderKey, orderMsg.getUserId());
 
         return RocketMQLocalTransactionState.ROLLBACK;
+    }
+
+    private SeckillOrderMessage resolveOrderMessage(Message msg, Object arg) {
+        try {
+            if (arg instanceof SeckillOrderMessage) {
+                return (SeckillOrderMessage) arg;
+            }
+            Object payload = msg.getPayload();
+            if (payload instanceof SeckillOrderMessage) {
+                return (SeckillOrderMessage) payload;
+            }
+            if (payload instanceof byte[]) {
+                return objectMapper.readValue((byte[]) payload, SeckillOrderMessage.class);
+            }
+            if (payload instanceof String) {
+                return objectMapper.readValue((String) payload, SeckillOrderMessage.class);
+            }
+            log.error("事务消息体类型不支持: payloadType={}, argType={}",
+                payload == null ? "null" : payload.getClass().getName(),
+                arg == null ? "null" : arg.getClass().getName());
+        } catch (Exception e) {
+            log.error("事务消息体解析失败", e);
+        }
+        return null;
     }
 }

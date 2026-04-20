@@ -20,13 +20,13 @@ spring:
         time-between-eviction-runs: 10s
   jackson:
     default-property-inclusion: non_null # JSON处理时忽略非空字段
+rocketmq:
   # RocketMQ 配置 (D-02: MQ 化重建)
-  rocketmq:
-    name-server: ${hm.rocketmq.host:192.168.112.128}:9876
-    producer:
-      group: cache-producer-group
-      send-message-timeout: 3000
-      retry-times-when-send-failed: 2
+  name-server: ${hm.rocketmq.host:192.168.112.128}:9876
+  producer:
+    group: cache-producer-group
+    send-message-timeout: 3000
+    retry-times-when-send-failed: 2
 mybatis-plus:
   type-aliases-package: com.sengang.entity # 别名扫描包
 logging:

@@ -14,7 +14,7 @@ import static com.sengang.utils.RedisConstants.CACHE_SHOP_LOCAL_TTL;
 @Configuration
 public class LocalCacheConfig {
 
-    @Bean
+    @Bean("shopCaffeineCache")
     public Cache<Long, Shop> shopLocalCache() {
         return Caffeine.newBuilder()
                 .maximumSize(CACHE_SHOP_LOCAL_MAX_SIZE)
