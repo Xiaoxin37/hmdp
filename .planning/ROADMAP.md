@@ -9,7 +9,7 @@
 - [x] **Phase 1: Cache Architecture Baseline** - 收敛商户查询缓存入口并引入分级缓存基础设施
 - [x] **Phase 2: Cache Resilience Hardening** - 完善缓存穿透、击穿、雪崩治理与缓存一致性
 - [x] **Phase 3: RocketMQ Seckill Pipeline** - 将秒杀链路重构为 Lua 预检 + RocketMQ 异步下单
-- [ ] **Phase 4: Reentrant Locking and Idempotency** - 让 Redisson 锁真正承担可重入、续期、幂等保护职责
+- [x] **Phase 4: Reentrant Locking and Idempotency** - 让 Redisson 锁真正承担可重入、续期、幂等保护职责
 - [ ] **Phase 5: Verification and Throughput Proof** - 补齐验证、日志与吞吐收益证明
 
 ## Phase Details
