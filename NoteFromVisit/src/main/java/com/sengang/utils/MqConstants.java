@@ -23,4 +23,18 @@ public interface MqConstants {
     String CACHE_INVALIDATE_TAG = "invalidate";
     /** 缓存失效延迟 Tag (用于延迟双删) */
     String CACHE_INVALIDATE_DELAY_TAG = "invalidate-delay";
+
+    // === 新增：秒杀订单 RocketMQ Topic (D-03, D-04) ===
+    /** 秒杀订单 Topic */
+    String SECKILL_ORDER_TOPIC = "seckill-order";
+    /** 秒杀订单消费者组 */
+    String SECKILL_ORDER_CONSUMER_GROUP = "seckill-order-consumer";
+    /** 秒杀订单 Tag */
+    String SECKILL_ORDER_TAG = "create";
+    /** 秒杀事务消息生产者组 */
+    String SECKILL_TRANSACTION_PRODUCER_GROUP = "seckill-transaction-producer";
+
+    // === 新增：秒杀死信 Topic (D-03, D-08) ===
+    /** 死信消费者组（RocketMQ 自动创建 %DLQ%{consumerGroup}） */
+    String SECKILL_DLQ_CONSUMER_GROUP = "seckill-dlq-consumer";
 }
