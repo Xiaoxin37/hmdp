@@ -8,6 +8,7 @@ import com.sengang.service.SeckillVoucherService;
 import com.sengang.service.VoucherOrderService;
 import com.sengang.mapper.VoucherOrderMapper;
 import com.sengang.service.VoucherService;
+import com.sengang.utils.LockTemplate;
 import com.sengang.utils.MqConstants;
 import com.sengang.utils.RedisIdWorker;
 import com.sengang.utils.UserHolder;
@@ -17,8 +18,6 @@ import org.apache.rocketmq.client.producer.SendResult;
 import org.apache.rocketmq.client.producer.TransactionSendResult;
 import org.apache.rocketmq.spring.core.RocketMQTemplate;
 import org.apache.rocketmq.spring.support.RocketMQHeaders;
-import org.redisson.api.RLock;
-import org.redisson.api.RedissonClient;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
@@ -46,7 +45,7 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
     @Resource
     private StringRedisTemplate stringRedisTemplate;
     @Resource
-    private RedissonClient redissonClient;
+    private LockTemplate lockTemplate;
     @Resource
     private RocketMQTemplate rocketMQTemplate;
 
@@ -54,33 +53,49 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
     @Lazy
     private VoucherOrderService self;
     /***
-     * @description: TODO :创建数据库订单
+     * @description: TODO :使用LockTemplate统一锁管理，支持看门狗自动续期 + 可重入
      * @params: [voucherOrder]
      * @return: void
      * @author: SenGang
      */
-
     public void handleVoucherOrder(VoucherOrder voucherOrder) {
         Long userId = voucherOrder.getUserId();
-        //获取分布式锁对象
-        RLock lock = redissonClient.getLock("lock:order:" + userId);
-        //尝试获取锁
-        boolean isLock = lock.tryLock();
-        //判断是否获取锁成功
-        if (!isLock) {
-            //获取锁失败
-            log.error("获取锁失败");
-            return;
-        }
-        try {
-            // 使用 self 自注入调用，保持 @Transactional AOP 代理生效
-            self.createVoucherOrder(voucherOrder);
+        String lockKey = "lock:order:" + userId;
+        lockTemplate.executeWithLock(lockKey, () -> {
+            self.checkOneOrder(voucherOrder);
+        });
+    }
 
-        } catch (IllegalStateException e) {
-            throw new RuntimeException(e);
-        } finally {
-            lock.unlock();
+    /**
+     * 检查用户是否已购买过该券，通过则扣减库存并保存订单
+     */
+    @Transactional
+    public void checkOneOrder(VoucherOrder voucherOrder) {
+        Long userId = voucherOrder.getUserId();
+        Long voucherId = voucherOrder.getVoucherId();
+        Integer count = query().eq("voucher_id", voucherId).eq("user_id", userId).count();
+        if (count > 0) {
+            log.error("用户重复购买: userId={}, voucherId={}", userId, voucherId);
+            throw new IllegalStateException("用户已购买过该券");
         }
+        deductStockAndSave(voucherOrder);
+    }
+
+    /**
+     * 扣减库存并创建订单
+     */
+    private void deductStockAndSave(VoucherOrder voucherOrder) {
+        Long voucherId = voucherOrder.getVoucherId();
+        boolean success = seckillVoucherService.update()
+                .setSql("stock = stock-1")
+                .eq("voucher_id", voucherId)
+                .gt("stock", 0)
+                .update();
+        if (!success) {
+            log.error("库存不足: voucherId={}", voucherId);
+            throw new IllegalStateException("库存不足");
+        }
+        save(voucherOrder);
     }
 
     @Override
@@ -126,36 +141,13 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
     }
 
     /***
-     * @description: TODO :加了Aop增强！！事务@Transaction用的是Aop增强！乐观锁CAS解决超卖
-     * @params: [voucherId, userId]
-     * @author: SenGang
-     * @param voucherOrder
+     * @description: TODO :创建数据库订单（已由checkOneOrder + deductStockAndSave替代）
+     * @deprecated 使用 checkOneOrder 替代
      */
+    @Deprecated
     @Transactional
     public void createVoucherOrder(VoucherOrder voucherOrder) {
-        Long userId = voucherOrder.getUserId();
-        Long voucherId = voucherOrder.getVoucherId();
-        //获得买该秒杀券的该用户的数量
-        Integer count = query().eq("voucher_id", voucherId).eq("user_id", userId).count();
-        //如果大于1，就拒绝购买
-        if (count > 0) {
-            log.error("用户重复购买");
-            return ;
-        }
-        // 5.扣减库存
-        // TODO:乐观锁CAS解决超卖
-        boolean success = seckillVoucherService.update()
-                .setSql("stock = stock-1")//对应sql -> set stock = stock - 1
-                .eq("voucher_id", voucherId)// where voucher_id = #{voucherId}
-                .gt("stock", 0)// and stock > 0 TODO：MySQL事务具有隔离性,当stock=1,读后写/写后读 只能有一个事务完成
-                .update();
-        if (!success){
-            //库存不足
-            log.error("库存不足");
-            return ;
-        }
-        // 6.创建订单
-        save(voucherOrder);
+        checkOneOrder(voucherOrder);
     }
 }
 

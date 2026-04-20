@@ -15,4 +15,5 @@ public interface VoucherOrderService extends IService<VoucherOrder> {
 
     void createVoucherOrder(VoucherOrder voucherOrder);
     void handleVoucherOrder(VoucherOrder voucherOrder);
+    void checkOneOrder(VoucherOrder voucherOrder);
 }
