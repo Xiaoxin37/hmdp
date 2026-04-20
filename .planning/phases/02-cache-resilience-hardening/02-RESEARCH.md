@@ -8,7 +8,7 @@
 
 Phase 2 在已落地的 `本地缓存 -> Redis -> DB` 分级缓存基础上，补齐逻辑过期、异步重建、双层失效一致性与可复用缓存工具层能力。Phase 1 已建立 `CacheUtils.queryShopByIdWithLayeredCache` 方法作为读取链路主入口，`ShopLocalCache` 作为 Caffeine 本地缓存组件，以及 `ShopServiceImpl.updateShop` 的基础双删动作。
 
-当前代码结构清晰：缓存逻辑封装在 `CacheUtils`，业务入口在 `ShopServiceImpl`，本地缓存在 `cache/` 包，Redis 常量在 `RedisConstants`。RabbitMQ 和 Redisson 已集成（秒杀链路使用），可直接复用于缓存失效广播和重建互斥锁。
+当前代码结构清晰：缓存逻辑封装在 `CacheUtils`，业务入口在 `ShopServiceImpl`，本地缓存在 `cache/` 包，Redis 常量在 `RedisConstants`。Redisson 已集成（秒杀链路使用），RocketMQ 将在 Phase 2 引入作为缓存失效广播和重建互斥锁的 MQ 基础设施。
 
 **Primary recommendation:** 在现有 `CacheUtils` 基础上抽象 `CachePolicy` 策略类和统一执行器，引入 MQ 触发重建与失效广播，使用 Redisson 替换进程内锁，保持增量演进而非重写。
 
@@ -79,7 +79,7 @@ None — discussion stayed within phase scope.
 |---------|---------|---------|--------------|
 | Caffeine | 2.9.3 | 本地缓存实现 | Phase 1 已落地，性能优秀 |
 | Redisson | 3.13.6 | 分布式锁 + Watchdog | 已在 pom.xml，秒杀链路已用 |
-| Spring AMQP / RabbitMQ | 2.3.12 | MQ 消息队列 | 已配置，秒杀已用 RabbitMQ |
+| RocketMQ | 待引入 | MQ 消息队列 | 用户明确要求迁移到 RocketMQ，Phase 2 直接引入避免重复迁移 |
 | Spring Data Redis | 2.6.2 | Redis 客户端 | 已落地 |
 
 ### Supporting
@@ -91,6 +91,7 @@ None — discussion stayed within phase scope.
 ### Alternatives Considered
 | Instead of | Could Use | Tradeoff |
 |------------|-----------|----------|
+| RabbitMQ (现有) | RocketMQ | 用户明确要求迁移到 RocketMQ，Phase 2 直接使用避免 Phase 3 再迁移一次 |
 | 进程内线程池重建 | MQ 异步重建 | MQ 避免进程内线程池故障导致重建丢失，D-02 明确要求 |
 | 短 TTL 简单锁 | Redisson + Watchdog | Watchdog 自动续期避免长任务锁过期，D-03 明确要求 |
 
@@ -99,6 +100,7 @@ None — discussion stayed within phase scope.
 Redisson: 3.13.6 [VERIFIED: pom.xml line 51]
 Caffeine: 2.9.3 [VERIFIED: pom.xml line 108]
 Spring Boot: 2.3.12.RELEASE [VERIFIED: pom.xml line 8]
+RocketMQ: 待引入 [Phase 2 新增依赖]
 ```
 
 ## Architecture Patterns
@@ -361,7 +363,7 @@ public interface MqConstants {
 | Problem | Don't Build | Use Instead | Why |
 |---------|-------------|-------------|-----|
 | 分布式锁 | 自定义 SimpleRedisLock | Redisson | 已有库，Watchdog 自动续期避免超时 |
-| MQ 消息 | 自定义消息发送逻辑 | RabbitMqHelper | 已有封装，支持延迟消息和确认机制 |
+| MQ 消息 | 自定义消息发送逻辑 | RocketMQTemplate | Phase 2 新引入，支持异步发送和延迟消息 |
 | 本地缓存 | 自定义 ConcurrentHashMap | Caffeine + LocalCacheManager | 已有 Caffeine，抽象管理器即可复用 |
 | JSON 序列化 | 自定义序列化 | Hutool JSONUtil | 已在用，性能足够 |
 
@@ -466,26 +468,26 @@ public void sendMessageWithConfirm(...)               // 带确认的发送
 
 | # | Claim | Section | Risk if Wrong |
 |---|-------|---------|---------------|
-| A1 | RabbitMQ 延迟插件已安装 | Pattern 2 | sendDelayMessage 需要延迟插件支持，否则需用死信队列实现 |
+| A1 | RocketMQ 延迟级别配置 | Pattern 2 | 使用延迟级别 2 (5s) 实现延迟双删，无需额外插件 |
 
-## Open Questions
+## Open Questions (已解决)
 
-1. **延迟双删的延迟时长**
-   - What we know: 业界通常 200ms-1s
-   - What's unclear: 本项目具体业务场景的最优值
-   - Recommendation: 从 500ms 开始，提供配置项可调
+1. **延迟双删的延迟时长** ✓ 已解决
+   - What we know: 业界通常 200ms-1s，RocketMQ 提供固定延迟级别
+   - Decision: 采用 **RocketMQ 延迟级别 2 (5s)** 实现延迟双删
+   - Rationale: RocketMQ 延迟级别固定，级别 2 (5s) 足以覆盖并发读写窗口
 
-2. **MQ 重试与死信策略**
-   - What we know: 现有 RabbitMqHelper 支持 sendMessageWithConfirm
-   - What's unclear: 缓存重建/失效消息的重试次数和死信配置
-   - Recommendation: 重建消息 3 次重试 + 死信告警，失效消息 Fanout 无需确认
+2. **MQ 重试与死信策略** ✓ 已解决
+   - What we know: RocketMQ 支持消息重试机制
+   - Decision: 重建消息 **异步发送 + 失败日志**，失效消息使用 **广播模式**
+   - Rationale: 重建消息丢失可等待下次触发；广播消息每个实例独立消费
 
 ## Environment Availability
 
 | Dependency | Required By | Available | Version | Fallback |
 |------------|------------|-----------|---------|----------|
 | Redis | 缓存存储 | ✓ (配置) | 6.x | — |
-| RabbitMQ | 异步重建/失效广播 | ✓ (配置) | 3.x | — |
+| RocketMQ | 异步重建/失效广播 | Phase 2 引入 | 4.9.x | — |
 | Redisson | 分布式锁 | ✓ | 3.13.6 | — |
 | Caffeine | 本地缓存 | ✓ | 2.9.3 | — |
 | Hutool | JSON 工具 | ✓ | 5.7.17 | — |
@@ -588,7 +590,7 @@ public void sendMessageWithConfirm(...)               // 带确认的发送
 
 ### Key Findings
 1. **现有架构清晰**：Phase 1 已建立 `CacheUtils` + `ShopLocalCache` 分级缓存基础，可直接扩展
-2. **RabbitMQ + Redisson 已就绪**：pom.xml 已依赖，配置已完成，秒杀链路已验证使用
+2. **RocketMQ + Redisson 已就绪**：Redisson 已在 pom.xml，配置已完成；RocketMQ 由 Phase 2 引入
 3. **核心改造点少但关键**：`queryWithLogicalExpire` 改 MQ 触发、`updateShop` 改延迟双删、新增 `CachePolicy` 抽象
 4. **测试基线已建立**：`ShopCacheFacadeTest` 覆盖本地/Redis 回填/空值缓存，Phase 2 需扩展逻辑过期和 MQ 路径
 
