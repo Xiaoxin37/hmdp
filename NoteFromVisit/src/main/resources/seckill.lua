@@ -21,9 +21,6 @@ if (redis.call('sismember', orderKey,userId) == 1) then
 end
 --扣减库存
 redis.call('decr',stockKey)
---增加订单，增加到userId到set里
--- redis.call('sadd',orderKey,userId)
---生产消息到stream消息队列
---- 用RabbitMQ替代
--- redis.call('xadd','stream.orders','*','userId',userId,'voucherId',voucherId,'id',orderId)
+-- 【D-01】增加订单，将 userId 加入 set（一人一单标记）
+redis.call('sadd',orderKey,userId)
 return 0 ---返回0代表下单成功
