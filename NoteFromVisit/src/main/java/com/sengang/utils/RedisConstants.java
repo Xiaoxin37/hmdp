@@ -37,4 +37,16 @@ public class RedisConstants {
     public static final Long DELAY_DELETE_MILLIS = 500L;
     /** 延迟双删最大重试次数 */
     public static final Integer DELAY_DELETE_MAX_RETRIES = 3;
+
+    // === 新增：秒杀临时订单标记常量 (D-05, D-09) ===
+    /**
+     * 临时订单状态标记 key 前缀 (D-05)
+     * 完整 key = SECKILL_PENDING_KEY_PREFIX + voucherId + ":" + userId + ":pending"
+     * 示例: seckill:order:1001:12345:pending
+     */
+    public static final String SECKILL_PENDING_KEY_PREFIX = "seckill:order:";
+    /** 临时订单标记 TTL（分钟），需覆盖 RocketMQ 回查窗口（默认 1 分钟，最多 15 次） */
+    public static final Long SECKILL_PENDING_TTL_MINUTES = 5L;
+    /** 一人一单 set key 前缀，完整 key = SECKILL_ORDER_KEY_PREFIX + voucherId */
+    public static final String SECKILL_ORDER_KEY_PREFIX = "seckill:order:";
 }
