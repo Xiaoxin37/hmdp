@@ -31,18 +31,23 @@ public class LockTemplate {
      */
     public void executeWithLock(String lockKey, Runnable task) {
         RLock lock = redissonClient.getLock(lockKey);
+        log.info("尝试获取锁: lockKey={}", lockKey);
         try {
             boolean acquired = lock.tryLock(0, -1, TimeUnit.SECONDS);
             if (!acquired) {
+                log.warn("获取锁失败: lockKey={}", lockKey);
                 throw new RuntimeException("Failed to acquire lock: " + lockKey);
             }
+            log.info("获取锁成功: lockKey={}", lockKey);
             task.run();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            log.warn("获取锁被中断: lockKey={}", lockKey, e);
             throw new RuntimeException("Lock acquisition interrupted: " + lockKey, e);
         } finally {
             if (lock.isHeldByCurrentThread()) {
                 lock.unlock();
+                log.debug("释放锁: lockKey={}", lockKey);
             }
         }
     }
@@ -57,18 +62,23 @@ public class LockTemplate {
      */
     public <T> T executeWithLock(String lockKey, Supplier<T> task) {
         RLock lock = redissonClient.getLock(lockKey);
+        log.info("尝试获取锁: lockKey={}", lockKey);
         try {
             boolean acquired = lock.tryLock(0, -1, TimeUnit.SECONDS);
             if (!acquired) {
+                log.warn("获取锁失败: lockKey={}", lockKey);
                 throw new RuntimeException("Failed to acquire lock: " + lockKey);
             }
+            log.info("获取锁成功: lockKey={}", lockKey);
             return task.get();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            log.warn("获取锁被中断: lockKey={}", lockKey, e);
             throw new RuntimeException("Lock acquisition interrupted: " + lockKey, e);
         } finally {
             if (lock.isHeldByCurrentThread()) {
                 lock.unlock();
+                log.debug("释放锁: lockKey={}", lockKey);
             }
         }
     }

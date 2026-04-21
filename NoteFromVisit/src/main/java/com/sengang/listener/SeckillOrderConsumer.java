@@ -36,9 +36,13 @@ public class SeckillOrderConsumer implements RocketMQListener<SeckillOrderMessag
             orderMsg.getOrderId(), orderMsg.getUserId(), orderMsg.getVoucherId());
         try {
             voucherOrderService.handleVoucherOrder(orderMsg.toVoucherOrder());
+            log.info("消费成功: orderId={}", orderMsg.getOrderId());
+        } catch (IllegalStateException e) {
+            log.warn("幂等拦截或库存不足: orderId={}, reason={}",
+                orderMsg.getOrderId(), e.getMessage());
         } catch (Exception e) {
             log.error("订单消费失败，触发重试: orderId={}", orderMsg.getOrderId(), e);
-            throw new RuntimeException(e);  // 抛异常触发 RocketMQ 重试
+            throw new RuntimeException(e);
         }
     }
 }

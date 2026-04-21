@@ -22,7 +22,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -62,9 +62,14 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
     public void handleVoucherOrder(VoucherOrder voucherOrder) {
         Long userId = voucherOrder.getUserId();
         String lockKey = "lock:order:" + userId;
-        lockTemplate.executeWithLock(lockKey, () -> {
-            self.checkOneOrder(voucherOrder);
-        });
+        log.info("获取订单锁: userId={}", userId);
+        try {
+            lockTemplate.executeWithLock(lockKey, () -> {
+                self.checkOneOrder(voucherOrder);
+            });
+        } finally {
+            log.info("释放订单锁: userId={}", userId);
+        }
     }
 
     /**
@@ -88,6 +93,7 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
     void deductStockAndSave(VoucherOrder voucherOrder) {
         Long voucherId = voucherOrder.getVoucherId();
         Long userId = voucherOrder.getUserId();
+        log.info("扣减库存: voucherId={}", voucherId);
         boolean success = seckillVoucherService.update()
                 .setSql("stock = stock-1")
                 .eq("voucher_id", voucherId)
@@ -100,7 +106,7 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
         try {
             save(voucherOrder);
             log.info("订单创建成功: userId={}, voucherId={}", userId, voucherId);
-        } catch (DuplicateKeyException e) {
+        } catch (DataIntegrityViolationException e) {
             // D-08: 捕获联合唯一索引冲突，幂等跳过（不抛出异常避免 RocketMQ 重试）
             log.warn("用户已下单，幂等跳过: userId={}, voucherId={}", userId, voucherId, e);
         }
@@ -158,6 +164,4 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
         checkOneOrder(voucherOrder);
     }
 }
-
-
 
