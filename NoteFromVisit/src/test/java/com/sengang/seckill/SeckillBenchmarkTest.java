@@ -68,7 +68,8 @@ class SeckillBenchmarkTest {
         mockRocketMQTemplate = Mockito.mock(RocketMQTemplate.class);
         SendResult okResult = new SendResult();
         okResult.setSendStatus(SendStatus.SEND_OK);
-        TransactionSendResult txResult = new TransactionSendResult(okResult);
+        TransactionSendResult txResult = new TransactionSendResult();
+        txResult.setSendStatus(SendStatus.SEND_OK);
         when(mockRocketMQTemplate.sendMessageInTransaction(anyString(), any(Message.class), any()))
             .thenReturn(txResult);
 
@@ -76,14 +77,8 @@ class SeckillBenchmarkTest {
         mockVoucherOrderService = Mockito.mock(VoucherOrderService.class);
         when(mockVoucherOrderService.save(any(VoucherOrder.class))).thenReturn(true);
 
-        // Mock SeckillVoucherService — return a chainable UpdateWrapper mock
+        // Mock SeckillVoucherService — update() chain not needed for benchmark
         mockSeckillVoucherService = Mockito.mock(SeckillVoucherService.class);
-        com.baomidou.mybatisplus.service.IService mockUpdateWrapper = Mockito.mock(com.baomidou.mybatisplus.service.IService.class);
-        when(mockSeckillVoucherService.update()).thenReturn(mockUpdateWrapper);
-        when(mockUpdateWrapper.setSql(anyString())).thenReturn(mockUpdateWrapper);
-        when(mockUpdateWrapper.eq(anyString(), any())).thenReturn(mockUpdateWrapper);
-        when(mockUpdateWrapper.gt(anyString(), anyInt())).thenReturn(mockUpdateWrapper);
-        when(mockUpdateWrapper.update()).thenReturn(true);
 
         // Mock VoucherService
         mockVoucherService = Mockito.mock(VoucherService.class);
@@ -313,7 +308,7 @@ class SeckillBenchmarkTest {
                         long elapsed = System.nanoTime() - start;
                         latencies.add(elapsed);
                         totalNanos.addAndGet(elapsed);
-                        if (result != null && result.isSuccess != null && result.isSuccess()) {
+                        if (result != null && result.getSuccess() != null && result.getSuccess()) {
                             successCount.incrementAndGet();
                         } else if (result != null) {
                             successCount.incrementAndGet(); // orderId returned
@@ -513,11 +508,11 @@ class SeckillBenchmarkTest {
      */
     static class BenchmarkResult {
         final int concurrency;
-        final long totalWallTimeNanos;
-        final long totalLatencyNanos;
-        final int successCount;
-        final int failCount;
-        final long p99Nanos;
+        long totalWallTimeNanos;
+        long totalLatencyNanos;
+        int successCount;
+        int failCount;
+        long p99Nanos;
 
         // Computed values
         int totalRequests;
