@@ -66,7 +66,12 @@ public class CacheFacade {
         String key = policy.getKeyPrefix() + id;
         String json = stringRedisTemplate.opsForValue().get(key);
 
-        // 2.1 Redis 未命中 -> 回源 DB
+        // 2.1 空值缓存命中
+        if (json != null && json.isEmpty()) {
+            return null;
+        }
+
+        // 2.2 Redis 未命中 -> 回源 DB
         if (StrUtil.isBlank(json)) {
             T data = policy.getDbFallback().apply(id);
             if (data == null) {
@@ -77,11 +82,6 @@ public class CacheFacade {
             setWithLogicalExpire(key, data, policy.getLogicalExpireSeconds());
             localCacheManager.put((Long) id, data);
             return data;
-        }
-
-        // 2.2 空值缓存命中
-        if (json.equals("")) {
-            return null;
         }
 
         // 3. 反序列化 RedisData

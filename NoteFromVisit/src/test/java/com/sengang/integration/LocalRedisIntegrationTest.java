@@ -20,16 +20,27 @@ class LocalRedisIntegrationTest {
 
     private static StringRedisTemplate redisTemplate;
     private static final String CACHE_SHOP_KEY = "cache:shop:";
+    private static boolean redisAvailable = false;
 
     @BeforeAll
     static void setUp() {
-        RedisStandaloneConfiguration config = new RedisStandaloneConfiguration("localhost", 6379);
-        LettuceConnectionFactory factory = new LettuceConnectionFactory(config);
-        factory.afterPropertiesSet();
-        redisTemplate = new StringRedisTemplate(factory);
-        
-        // 清空测试数据
-        redisTemplate.getConnectionFactory().getConnection().flushAll();
+        try {
+            RedisStandaloneConfiguration config = new RedisStandaloneConfiguration("localhost", 6379);
+            LettuceConnectionFactory factory = new LettuceConnectionFactory(config);
+            factory.afterPropertiesSet();
+            redisTemplate = new StringRedisTemplate(factory);
+            redisTemplate.getConnectionFactory().getConnection().ping();
+            redisTemplate.getConnectionFactory().getConnection().flushAll();
+            redisAvailable = true;
+        } catch (Exception e) {
+            redisAvailable = false;
+            System.out.println("Local Redis not available, integration tests will be skipped: " + e.getMessage());
+        }
+    }
+
+    @BeforeEach
+    void checkRedisAvailability() {
+        Assumptions.assumeTrue(redisAvailable, "Local Redis not available, skipping integration test");
     }
 
     @Test
@@ -96,9 +107,13 @@ class LocalRedisIntegrationTest {
 
     @AfterAll
     static void tearDown() {
-        // 清理测试数据
-        if (redisTemplate != null) {
-            redisTemplate.getConnectionFactory().getConnection().flushAll();
+        // 清理测试数据（仅在可用时）
+        if (redisAvailable && redisTemplate != null) {
+            try {
+                redisTemplate.getConnectionFactory().getConnection().flushAll();
+            } catch (Exception ignored) {
+                // 环境不可用时已在前置阶段 skip，不应因清理失败影响结果
+            }
         }
     }
 }

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.Date;
@@ -17,6 +18,8 @@ import java.util.Date;
 import static com.sengang.utils.RedisConstants.CACHE_SHOP_KEY;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -35,6 +38,16 @@ class ShopServiceImplTest {
         shopService = new ShopServiceImpl();
         ReflectionTestUtils.setField(shopService, "cacheFacade", cacheFacade);
         ReflectionTestUtils.setField(shopService, "shopLocalCache", shopLocalCache);
+    }
+
+    /**
+     * Test 0: shop 为空返回失败
+     */
+    @Test
+    void shouldFailWhenShopIsNull() {
+        Result result = shopService.updateShop(null);
+        assertFalse(result.getSuccess());
+        assertEquals("商铺不能为空", result.getErrorMsg());
     }
 
     /**
@@ -81,9 +94,13 @@ class ShopServiceImplTest {
         try {
             // When
             Result result = spyService.updateShop(shop);
+            TransactionSynchronizationManager.getSynchronizations()
+                .forEach(TransactionSynchronization::afterCommit);
 
             // Then: 返回成功
             assertTrue(result.getSuccess());
+            verify(shopLocalCache).evict(1L);
+            verify(cacheFacade).invalidateAfterCommit(CACHE_SHOP_KEY, 1L, "shopLocalCache");
         } finally {
             // 清理事务同步
             TransactionSynchronizationManager.clearSynchronization();
@@ -91,17 +108,49 @@ class ShopServiceImplTest {
     }
 
     /**
-     * Test 3: 验证 invalidateAfterCommit 被正确调用
+     * Test 2.1: updateById 失败时返回失败，不触发缓存失效
      */
     @Test
-    void shouldInvalidateCacheWithCorrectParameters() {
+    void shouldFailWhenUpdateByIdReturnsFalse() {
+        ShopServiceImpl spyService = spy(new ShopServiceImpl());
+        ReflectionTestUtils.setField(spyService, "cacheFacade", cacheFacade);
+        ReflectionTestUtils.setField(spyService, "shopLocalCache", shopLocalCache);
+        ReflectionTestUtils.setField(spyService, "baseMapper", mock(com.sengang.mapper.ShopMapper.class));
+        doReturn(false).when(spyService).updateById(any());
+
+        Shop shop = new Shop();
+        shop.setId(9L);
+
+        Result result = spyService.updateShop(shop);
+
+        assertFalse(result.getSuccess());
+        assertEquals("商铺不存在", result.getErrorMsg());
+        verify(shopLocalCache, never()).evict(anyLong());
+        verify(cacheFacade, never()).invalidateAfterCommit(anyString(), anyLong(), anyString());
+    }
+
+    /**
+     * Test 3: 无事务同步上下文时走兜底分支，直接失效缓存
+     */
+    @Test
+    void shouldInvalidateImmediatelyWhenNoTransactionSynchronization() {
         // Given
-        Long shopId = 1L;
+        ShopServiceImpl spyService = spy(new ShopServiceImpl());
+        ReflectionTestUtils.setField(spyService, "cacheFacade", cacheFacade);
+        ReflectionTestUtils.setField(spyService, "shopLocalCache", shopLocalCache);
+        ReflectionTestUtils.setField(spyService, "baseMapper", mock(com.sengang.mapper.ShopMapper.class));
+        doReturn(true).when(spyService).updateById(any());
+
+        Shop shop = new Shop();
+        shop.setId(1L);
+        shop.setName("fallback-shop");
 
         // When
-        cacheFacade.invalidateAfterCommit(CACHE_SHOP_KEY, shopId, "shopLocalCache");
+        Result result = spyService.updateShop(shop);
 
-        // Then: 验证参数正确
-        verify(cacheFacade).invalidateAfterCommit(CACHE_SHOP_KEY, shopId, "shopLocalCache");
+        // Then
+        assertTrue(result.getSuccess());
+        verify(shopLocalCache).evict(1L);
+        verify(cacheFacade).invalidateAfterCommit(CACHE_SHOP_KEY, 1L, "shopLocalCache");
     }
 }

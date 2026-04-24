@@ -132,23 +132,36 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop>
     @Override
     @org.springframework.transaction.annotation.Transactional
     public Result updateShop(Shop shop) {
+        if (shop == null) {
+            return Result.fail("商铺不能为空");
+        }
         //判断id是否为空
         Long id = shop.getId();
         if(id==null)
             return Result.fail("商铺id不能为空");
         shop.setUpdateTime(new Date());
         //修改数据库
-        updateById(shop);
+        boolean updated = updateById(shop);
+        if (!updated) {
+            return Result.fail("商铺不存在");
+        }
 
         // 事务提交后执行缓存失效 (D-07)
-        TransactionSynchronizationManager.registerSynchronization(
-            new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    cacheFacade.invalidateAfterCommit(CACHE_SHOP_KEY, id, "shopLocalCache");
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        shopLocalCache.evict(id);
+                        cacheFacade.invalidateAfterCommit(CACHE_SHOP_KEY, id, "shopLocalCache");
+                    }
                 }
-            }
-        );
+            );
+        } else {
+            // 兜底分支：若当前无事务同步上下文，立即执行失效，避免抛 IllegalStateException
+            shopLocalCache.evict(id);
+            cacheFacade.invalidateAfterCommit(CACHE_SHOP_KEY, id, "shopLocalCache");
+        }
 
         return Result.ok();
     }
@@ -277,4 +290,3 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop>
     }
 
 }
-

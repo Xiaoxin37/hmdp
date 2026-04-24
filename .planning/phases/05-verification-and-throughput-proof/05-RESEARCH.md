@@ -520,10 +520,10 @@ void testCacheAvalanche_ttlJitterPreventsMassExpiry() throws InterruptedExceptio
 | Pitfalls | MEDIUM | General patterns verified; project-specific RocketMQ constraint needs validation |
 | Throughput | MEDIUM | JMH is standard; sync endpoint needs to be temporarily created for fair comparison |
 
-### Open Questions
-1. Whether to create a temporary sync endpoint for throughput comparison
-2. Whether end-to-end seckill tests should require real RocketMQ or mock is acceptable
-3. Acceptable test execution time for concurrent tests with Watchdog-like long sleeps
+### Open Questions (RESOLVED)
+1. **Whether to create a temporary sync endpoint for throughput comparison** — RESOLVED: Use Mock-based approach (simulated DB latency) for the primary benchmark. Creating a real sync endpoint is out of scope; the comparison is between "DB write latency" (simulated 10-50ms) vs "MQ send latency" (near-zero for mock).
+2. **Whether end-to-end seckill tests should require real RocketMQ or mock is acceptable** — RESOLVED: Mock RocketMQTemplate for E2E test (T-02) — consistent with existing `SeckillIdempotencyTest` pattern which also requires MySQL. Real RocketMQ test is added as optional (`assumeTrue`-gated) in 05-02.
+3. **Acceptable test execution time for concurrent tests with Watchdog-like long sleeps** — RESOLVED: Avoid long sleeps in new tests. Existing `WatchdogRenewalTest` handles long-running lock tests (35s). New cache resilience tests should complete in <30s each. Use `CountDownLatch` for concurrency, not `Thread.sleep()` for extended periods.
 
 ### Ready for Planning
 Research complete. Planner can now create PLAN.md files for the 3 waves (05-01, 05-02, 05-03).

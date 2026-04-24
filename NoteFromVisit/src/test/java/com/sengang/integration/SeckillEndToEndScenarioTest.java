@@ -6,6 +6,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import com.sengang.cache.ShopLocalCache;
 import com.sengang.entity.SeckillVoucher;
 import com.sengang.entity.VoucherOrder;
+import com.sengang.listener.SeckillOrderConsumer;
 import com.sengang.mapper.SeckillVoucherMapper;
 import com.sengang.mapper.VoucherOrderMapper;
 import com.sengang.seckill.message.SeckillOrderMessage;
@@ -34,7 +35,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static com.sengang.utils.RedisConstants.SECKILL_VOUCHER_KEY;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -135,7 +135,8 @@ class SeckillEndToEndScenarioTest {
         assumeTrue(redisAvailable, "Docker not available, skipping integration test");
 
         // Setup: 模拟库存充足
-        when(seckillVoucherService.update()).thenReturn(mock(com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper.class));
+        when(seckillVoucherService.update()).thenReturn(
+            mock(com.baomidou.mybatisplus.extension.conditions.update.UpdateChainWrapper.class));
 
         // 构建秒杀订单消息
         SeckillOrderMessage orderMsg = new SeckillOrderMessage(1001L, 99999L, 1L);

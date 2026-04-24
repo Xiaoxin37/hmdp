@@ -104,6 +104,7 @@ public class CacheUtils {
         //空就传""  TODO:预防缓存穿透
         if(t==null){
             stringRedisTemplate.opsForValue().set(key,"",RedisConstants.CACHE_NULL_TTL,TimeUnit.MINUTES);
+            return null;
         }
 
 //        set(key,t,time,unit);

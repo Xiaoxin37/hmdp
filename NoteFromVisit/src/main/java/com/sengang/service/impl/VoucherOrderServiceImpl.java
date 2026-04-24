@@ -3,6 +3,7 @@ package com.sengang.service.impl;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sengang.dto.Result;
 import com.sengang.entity.VoucherOrder;
+import com.sengang.exception.DuplicateSeckillOrderException;
 import com.sengang.seckill.message.SeckillOrderMessage;
 import com.sengang.service.SeckillVoucherService;
 import com.sengang.service.VoucherOrderService;
@@ -22,7 +23,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -82,7 +83,7 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
         Integer count = query().eq("voucher_id", voucherId).eq("user_id", userId).count();
         if (count > 0) {
             log.error("用户重复购买: userId={}, voucherId={}", userId, voucherId);
-            throw new IllegalStateException("用户已购买过该券");
+            throw new DuplicateSeckillOrderException("用户已购买过该券");
         }
         deductStockAndSave(voucherOrder);
     }
@@ -106,9 +107,11 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
         try {
             save(voucherOrder);
             log.info("订单创建成功: userId={}, voucherId={}", userId, voucherId);
-        } catch (DataIntegrityViolationException e) {
-            // D-08: 捕获联合唯一索引冲突，幂等跳过（不抛出异常避免 RocketMQ 重试）
-            log.warn("用户已下单，幂等跳过: userId={}, voucherId={}", userId, voucherId, e);
+        } catch (DuplicateKeyException e) {
+            // 唯一索引冲突必须抛出触发事务回滚，避免“扣库存成功但订单插入失败”
+            // 消费端会对 DuplicateSeckillOrderException 做幂等确认，不触发重试
+            log.warn("订单唯一索引冲突，回滚事务并按幂等处理: userId={}, voucherId={}", userId, voucherId, e);
+            throw new DuplicateSeckillOrderException("用户已购买过该券", e);
         }
     }
 
@@ -164,4 +167,3 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
         checkOneOrder(voucherOrder);
     }
 }
-

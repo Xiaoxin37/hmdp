@@ -1277,6 +1277,10 @@ CREATE TABLE `tb_voucher_order`  (
   PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci ROW_FORMAT = Compact;
 
+-- D-08: 联合唯一索引，防止同一用户重复购买同一代金券（幂等保障）
+ALTER TABLE `tb_voucher_order`
+ADD UNIQUE INDEX `uk_voucher_user` (`voucher_id`, `user_id`);
+
 -- ----------------------------
 -- Records of tb_voucher_order
 -- ----------------------------

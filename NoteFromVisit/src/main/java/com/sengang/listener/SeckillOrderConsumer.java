@@ -1,5 +1,6 @@
 package com.sengang.listener;
 
+import com.sengang.exception.DuplicateSeckillOrderException;
 import com.sengang.seckill.message.SeckillOrderMessage;
 import com.sengang.service.VoucherOrderService;
 import lombok.extern.slf4j.Slf4j;
@@ -37,8 +38,8 @@ public class SeckillOrderConsumer implements RocketMQListener<SeckillOrderMessag
         try {
             voucherOrderService.handleVoucherOrder(orderMsg.toVoucherOrder());
             log.info("消费成功: orderId={}", orderMsg.getOrderId());
-        } catch (IllegalStateException e) {
-            log.warn("幂等拦截或库存不足: orderId={}, reason={}",
+        } catch (DuplicateSeckillOrderException e) {
+            log.warn("幂等拦截（重复下单）: orderId={}, reason={}",
                 orderMsg.getOrderId(), e.getMessage());
         } catch (Exception e) {
             log.error("订单消费失败，触发重试: orderId={}", orderMsg.getOrderId(), e);

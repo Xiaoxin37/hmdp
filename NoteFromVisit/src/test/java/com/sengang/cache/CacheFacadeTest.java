@@ -138,7 +138,16 @@ class CacheFacadeTest {
         // Given: 空值缓存命中
         when(valueOperations.get(CACHE_SHOP_KEY + 4L)).thenReturn("");
 
-        CachePolicy<Shop, Long> policy = buildPolicy();
+        CachePolicy<Shop, Long> policy = CachePolicy.<Shop, Long>builder()
+            .keyPrefix(CACHE_SHOP_KEY)
+            .type(Shop.class)
+            .logicalExpireSeconds(1800L)
+            .dbFallback(id -> {
+                fail("空值缓存命中时不应回源 DB");
+                return null;
+            })
+            .localCacheName("shopLocalCache")
+            .build();
 
         // When
         Shop result = cacheFacade.getWithLogicalExpire(shopLocalCache, policy, 4L);
@@ -146,6 +155,7 @@ class CacheFacadeTest {
         // Then: 返回 null
         assertNull(result);
         verify(rocketMQTemplate, never()).asyncSend(anyString(), any(Message.class), any(SendCallback.class));
+        verify(valueOperations, never()).set(eq(CACHE_SHOP_KEY + 4L), anyString(), anyLong(), any());
     }
 
     /**

@@ -110,6 +110,22 @@ class ShopCacheFacadeTest {
         verify(valueOperations).set(CACHE_SHOP_KEY + 4L, "", CACHE_NULL_TTL, TimeUnit.MINUTES);
     }
 
+    @Test
+    void shouldNotWriteLogicalExpirePayloadWhenPassThroughDbReturnsNull() {
+        Shop result = cacheUtils.queryWithPassThrough(
+            CACHE_SHOP_KEY,
+            8L,
+            Shop.class,
+            id -> null,
+            CACHE_SHOP_TTL,
+            TimeUnit.MINUTES
+        );
+
+        assertNull(result);
+        verify(valueOperations).set(CACHE_SHOP_KEY + 8L, "", CACHE_NULL_TTL, TimeUnit.MINUTES);
+        verify(valueOperations, never()).set(eq(CACHE_SHOP_KEY + 8L), anyString());
+    }
+
     private Shop buildShop(Long id, String name) {
         Shop shop = new Shop();
         shop.setId(id);
